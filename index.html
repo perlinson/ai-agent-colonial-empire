@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>星际殖民帝国</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #0c0c1e 0%, #1a1a3e 100%);
+            min-height: 100vh;
+            color: #eee;
+            padding: 20px;
+        }
+        .container { max-width: 1400px; margin: 0 auto; }
+        h1 {
+            text-align: center;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            background: linear-gradient(90deg, #00d4ff, #667eea);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .subtitle { text-align: center; color: #888; margin-bottom: 30px; }
+        
+        .stats-bar {
+            display: flex;
+            justify-content: space-around;
+            background: rgba(255,255,255,0.05);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+        .stat-item { text-align: center; }
+        .stat-label { color: #888; font-size: 0.9em; }
+        .stat-value { font-size: 1.5em; font-weight: bold; color: #00d4ff; }
+        
+        .main-area {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 20px;
+        }
+        
+        .galaxy {
+            background: rgba(0,0,0,0.3);
+            border-radius: 15px;
+            padding: 20px;
+            min-height: 500px;
+            position: relative;
+        }
+        
+        .planet {
+            position: absolute;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+        .planet:hover { transform: scale(1.2); }
+        .planet.terrestrial { background: linear-gradient(135deg, #4ade80, #22c55e); box-shadow: 0 0 20px rgba(74,222,128,0.5); }
+        .planet.gas { background: linear-gradient(135deg, #fb923c, #f97316); box-shadow: 0 0 20px rgba(251,146,60,0.5); }
+        .planet.ice { background: linear-gradient(135deg, #67e8f9, #06b6d4); box-shadow: 0 0 20px rgba(103,232,249,0.5); }
+        .planet.desert { background: linear-gradient(135deg, #fcd34d, #f59e0b); box-shadow: 0 0 20px rgba(252,211,77,0.5); }
+        .planet.ocean { background: linear-gradient(135deg, #3b82f6, #1d4ed8); box-shadow: 0 0 20px rgba(59,130,246,0.5); }
+        .planet.volcanic { background: linear-gradient(135deg, #ef4444, #dc2626); box-shadow: 0 0 20px rgba(239,68,68,0.5); }
+        
+        .planet.explored { border: 2px solid #00d4ff; }
+        .planet.colonized { border: 2px solid #10b981; }
+        
+        .panel {
+            background: rgba(255,255,255,0.05);
+            border-radius: 15px;
+            padding: 20px;
+        }
+        
+        .panel h3 { margin-bottom: 15px; color: #00d4ff; }
+        
+        .buildings {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+        .building-btn {
+            padding: 15px;
+            border: none;
+            border-radius: 10px;
+            background: rgba(255,255,255,0.1);
+            color: #eee;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .building-btn:hover { background: rgba(0,212,255,0.2); }
+        .building-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        
+        .log-area {
+            background: rgba(0,0,0,0.3);
+            border-radius: 10px;
+            padding: 15px;
+            max-height: 300px;
+            overflow-y: auto;
+            font-family: monospace;
+            font-size: 0.85em;
+            margin-top: 20px;
+        }
+        .log-entry { margin: 5px 0; padding: 3px; border-radius: 3px; }
+        .log-entry.info { color: #67e8f9; }
+        .log-entry.success { color: #4ade80; }
+        .log-entry.warning { color: #fbbf24; }
+        .log-entry.danger { color: #f87171; }
+        
+        .btn {
+            display: block;
+            width: 100%;
+            padding: 15px;
+            font-size: 1.1em;
+            background: linear-gradient(90deg, #00d4ff, #667eea);
+            border: none;
+            border-radius: 10px;
+            color: white;
+            cursor: pointer;
+            margin: 10px 0;
+            transition: transform 0.2s;
+        }
+        .btn:hover { transform: scale(1.02); }
+        
+        .resources {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .resource {
+            background: rgba(0,0,0,0.3);
+            padding: 10px;
+            border-radius: 8px;
+            text-align: center;
+        }
+        .resource-icon { font-size: 1.5em; }
+        .resource-value { font-weight: bold; color: #00d4ff; }
+        
+        @media (max-width: 900px) {
+            .main-area { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚀 星际殖民帝国</h1>
+        <p class="subtitle">AI Agent 星际探索与殖民模拟</p>
+        
+        <div class="stats-bar">
+            <div class="stat-item">
+                <div class="stat-label">回合</div>
+                <div class="stat-value" id="turn">0</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-label">Credits</div>
+                <div class="stat-value" id="credits">1000</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-label">人口</div>
+                <div class="stat-value" id="population">100</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-label">快乐度</div>
+                <div class="stat-value" id="happiness">100%</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-label">科技</div>
+                <div class="stat-value" id="tech">1</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-label">探索度</div>
+                <div class="stat-value" id="explored">0%</div>
+            </div>
+        </div>
+        
+        <div class="main-area">
+            <div class="galaxy" id="galaxy">
+                <!-- 星球将在这里生成 -->
+            </div>
+            
+            <div class="panel">
+                <h3>🎯 控制面板</h3>
+                
+                <div class="resources">
+                    <div class="resource">
+                        <div class="resource-icon">⛏️</div>
+                        <div class="resource-value" id="minerals">50</div>
+                        <div class="stat-label">矿物</div>
+                    </div>
+                    <div class="resource">
+                        <div class="resource-icon">⚡</div>
+                        <div class="resource-value" id="energy">50</div>
+                        <div class="stat-label">能源</div>
+                    </div>
+                    <div class="resource">
+                        <div class="resource-icon">🌾</div>
+                        <div class="resource-value" id="food">50</div>
+                        <div class="stat-label">食物</div>
+                    </div>
+                </div>
+                
+                <button class="btn" onclick="explore()">🔭 探索星系</button>
+                <button class="btn" onclick="nextTurn()">⏭️ 下一回合</button>
+                
+                <h3>🏗️ 建筑</h3>
+                <div class="buildings">
+                    <button class="building-btn" onclick="build('mine')">⛏️ 矿井</button>
+                    <button class="building-btn" onclick="build('solar')">☀️ 太阳能</button>
+                    <button class="building-btn" onclick="build('farm')">🌾 农场</button>
+                    <button class="building-btn" onclick="build('factory')">🏭 工厂</button>
+                    <button class="building-btn" onclick="build('lab')">🔬 实验室</button>
+                    <button class="building-btn" onclick="build('fortress')">🛡️ 堡垒</button>
+                </div>
+                
+                <h3>📜 事件日志</h3>
+                <div class="log-area" id="log"></div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        const game = {
+            turn: 0,
+            credits: 1000,
+            population: 100,
+            happiness: 100,
+            tech: 1,
+            minerals: 50,
+            energy: 50,
+            food: 50,
+            planets: [],
+            colonizedPlanets: [],
+            buildings: { mine: 0, solar: 0, farm: 0, factory: 0, lab: 0, fortress: 0 },
+            totalPlanets: 20
+        };
+        
+        const planetTypes = ['terrestrial', 'gas', 'ice', 'desert', 'ocean', 'volcanic'];
+        const planetIcons = { terrestrial: '🌍', gas: '🟠', ice: '🧊', desert: '🏜️', ocean: '🌊', volcanic: '🌋' };
+        
+        function log(msg, type = 'info') {
+            const logArea = document.getElementById('log');
+            const entry = document.createElement('div');
+            entry.className = `log-entry ${type}`;
+            entry.textContent = msg;
+            logArea.insertBefore(entry, logArea.firstChild);
+            if (logArea.children.length > 50) logArea.removeChild(logArea.lastChild);
+        }
+        
+        function generateGalaxy() {
+            const galaxy = document.getElementById('galaxy');
+            galaxy.innerHTML = '';
+            game.planets = [];
+            
+            for (let i = 0; i < game.totalPlanets; i++) {
+                const planet = document.createElement('div');
+                planet.className = `planet ${planetTypes[Math.floor(Math.random() * planetTypes.length)]}`;
+                planet.style.left = Math.random() * 80 + 5 + '%';
+                planet.style.top = Math.random() * 80 + 5 + '%';
+                planet.textContent = '?';
+                planet.dataset.index = i;
+                
+                planet.onclick = () => selectPlanet(i);
+                
+                galaxy.appendChild(planet);
+                game.planets.push({
+                    type: planetTypes[Math.floor(Math.random() * planetTypes.length)],
+                    explored: false,
+                    colonized: false,
+                    resources: {
+                        minerals: Math.floor(Math.random() * 100),
+                        energy: Math.floor(Math.random() * 100),
+                        food: Math.floor(Math.random() * 50)
+                    }
+                });
+            }
+            
+            log(`生成星系: ${game.totalPlanets} 颗星球`, 'info');
+        }
+        
+        function selectPlanet(index) {
+            const planet = game.planets[index];
+            if (!planet.explored) {
+                planet.explored = true;
+                document.querySelectorAll('.planet')[index].classList.add('explored');
+                document.querySelectorAll('.planet')[index].textContent = planetIcons[planet.type];
+                log(`探索星球 #${index + 1}: ${planet.type}`, 'success');
+            }
+            
+            if (!planet.colonized && game.credits >= 100) {
+                planet.colonized = true;
+                document.querySelectorAll('.planet')[index].classList.add('colonized');
+                game.colonizedPlanets.push(index);
+                game.credits -= 100;
+                game.population += 50;
+                log(`殖民星球 #${index + 1} 成功! -100 Credits`, 'success');
+            }
+            
+            updateUI();
+        }
+        
+        function explore() {
+            const unexplored = game.planets.filter(p => !p.explored);
+            if (unexplored.length === 0) {
+                log('整个星系已探索完毕!', 'warning');
+                return;
+            }
+            
+            const cost = 20;
+            if (game.credits < cost) {
+                log('Credits不足，无法探索!', 'danger');
+                return;
+            }
+            
+            game.credits -= cost;
+            
+            // 随机探索
+            const toExplore = Math.min(3, unexplored.length);
+            for (let i = 0; i < toExplore; i++) {
+                const idx = Math.floor(Math.random() * game.planets.length);
+                if (!game.planets[idx].explored) {
+                    game.planets[idx].explored = true;
+                    const el = document.querySelectorAll('.planet')[idx];
+                    el.classList.add('explored');
+                    el.textContent = planetIcons[game.planets[idx].type];
+                }
+            }
+            
+            log(`探索花费 ${cost} Credits，发现 ${toExplore} 颗星球`, 'info');
+            updateUI();
+        }
+        
+        function build(type) {
+            const costs = {
+                mine: { credits: 50, minerals: 20 },
+                solar: { credits: 40, minerals: 10 },
+                farm: { credits: 30, minerals: 15 },
+                factory: { credits: 80, minerals: 30 },
+                lab: { credits: 100, minerals: 25 },
+                fortress: { credits: 60, minerals: 20 }
+            };
+            
+            const cost = costs[type];
+            
+            if (game.credits < cost.credits || game.minerals < cost.minerals) {
+                log('资源不足!', 'danger');
+                return;
+            }
+            
+            game.credits -= cost.credits;
+            game.minerals -= cost.minerals;
+            game.buildings[type]++;
+            
+            log(`建造 ${type} 成功!`, 'success');
+            updateUI();
+        }
+        
+        function nextTurn() {
+            game.turn++;
+            
+            // 资源生产
+            const mineralProd = game.buildings.mine * 10 + game.colonizedPlanets.length * 5;
+            const energyProd = game.buildings.solar * 15 + game.colonizedPlanets.length * 3;
+            const foodProd = game.buildings.farm * 12 - game.population * 0.1;
+            
+            game.minerals += mineralProd;
+            game.energy += energyProd;
+            game.food += foodProd;
+            game.credits += game.colonizedPlanets.length * 10;
+            
+            // 科技研究
+            if (game.buildings.lab > 0) {
+                game.tech += game.buildings.lab * 0.1;
+            }
+            
+            // 人口变化
+            if (game.food < 0) {
+                game.population = Math.floor(game.population * 0.9);
+                game.happiness -= 10;
+                log('食物不足，人口减少!', 'danger');
+            } else if (game.food > game.population) {
+                game.population += Math.floor(game.food / 100);
+                game.happiness = Math.min(100, game.happiness + 1);
+            }
+            
+            // 随机事件
+            if (Math.random() < 0.1) {
+                const events = [
+                    { msg: '🛸 外星贸易船到访，获得100 Credits', credits: 100 },
+                    { msg: '🌟 科学突破，科技+0.5', tech: 0.5 },
+                    { msg: '🎉 节日活动，快乐度+10', happiness: 10 },
+                    { msg: '⚠️ 太阳风暴，能源设施损坏', energy: -20 }
+                ];
+                const event = events[Math.floor(Math.random() * events.length)];
+                log(event.msg, 'warning');
+                if (event.credits) game.credits += event.credits;
+                if (event.tech) game.tech += event.tech;
+                if (event.happiness) game.happiness = Math.min(100, game.happiness + event.happiness);
+                if (event.energy) game.energy = Math.max(0, game.energy + event.energy);
+            }
+            
+            log(`=== 第 ${game.turn} 回合 ===`, 'info');
+            updateUI();
+        }
+        
+        function updateUI() {
+            document.getElementById('turn').textContent = game.turn;
+            document.getElementById('credits').textContent = Math.floor(game.credits);
+            document.getElementById('population').textContent = game.population;
+            document.getElementById('happiness').textContent = Math.floor(game.happiness) + '%';
+            document.getElementById('tech').textContent = game.tech.toFixed(1);
+            document.getElementById('minerals').textContent = Math.floor(game.minerals);
+            document.getElementById('energy').textContent = Math.floor(game.energy);
+            document.getElementById('food').textContent = Math.floor(game.food);
+            
+            const explored = game.planets.filter(p => p.explored).length;
+            document.getElementById('explored').textContent = Math.floor(explored / game.totalPlanets * 100) + '%';
+        }
+        
+        // 初始化
+        generateGalaxy();
+        log('🚀 星际殖民帝国初始化完成!', 'success');
+        log('点击星球探索，殖民需要100 Credits', 'info');
+        updateUI();
+    </script>
+</body>
+</html>
